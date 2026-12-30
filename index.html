@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tikkiturnaus — Live TOP</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --card: #121212;
+            --gold: #f5a623;
+            --text: #f8fafc;
+            --sub: #a1a1aa;
+            --border: #27272a;
+            --win: #22c55e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 10px; }
+        .wrap { max-width: 1100px; margin: 0 auto; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        h1 { font-size: 1.05rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .meta { font-size: 0.78rem; color: var(--sub); margin-top: 6px; line-height: 1.35; }
+        .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        select, input, button { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: #000; color: var(--text); font-size: 0.85rem; }
+        button { background: var(--gold); color: #000; font-weight: bold; border: none; cursor: pointer; }
+        .table-wrap { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+        th { background: #18181b; color: var(--gold); padding: 7px 6px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; }
+        td { padding: 6px; border-bottom: 1px solid #27272a; white-space: nowrap; }
+        tbody tr:nth-child(even) { background: rgba(255,255,255,0.04); }
+        .rank-1 td { color: var(--gold); font-weight: bold; }
+        .rank-2 td { color: #e2e8f0; font-weight: bold; }
+        .rank-3 td { color: #e69555; font-weight: bold; }
+        .status { font-size: 0.75rem; color: var(--win); }
+        .cfg-box { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+        .cfg-box.open { display: block; }
+        .cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="card">
+            <h1>
+                <span>♠️ TIKKITURNAUS ♥️ — LIVE TOP</span>
+                <span class="status" id="live-status">Ladataan...</span>
+            </h1>
+            <div class="meta" id="live-meta">Kausi: - | Päivitetty: -</div>
+            <div class="controls">
+                <select id="sort-select" onchange="renderRows()">
+                    <option value="tourns">Turnausvoitot (oletus)</option>
+                    <option value="wins">Kokonaisvoitot</option>
+                    <option value="losses">Häviöt</option>
+                    <option value="winPct">Voitto-%</option>
+                    <option value="netMoney">Netto (€)</option>
+                    <option value="totalSpent">Ostot (€)</option>
+                    <option value="potPaid">Kippo (€)</option>
+                    <option value="secondWins">Kakkosvoitot (2V)</option>
+                </select>
+                <button onclick="fetchLiveTop()">🔄 Päivitä nyt</button>
+                <button style="background:#27272a;color:#fff;" onclick="toggleCfg()">⚙️ Asetukset</button>
+            </div>
+            <div class="cfg-box" id="cfg-box">
+                <div class="cfg-grid">
+                    <input id="cfg-url" placeholder="https://xxxx.supabase.co">
+                    <input id="cfg-key" placeholder="Supabase Anon Key">
+                    <input id="cfg-room" placeholder="Huone-ID (esim. tikkiturnaus)">
+                </div>
+                <div class="controls">
+                    <button onclick="saveCfgAndFetch()">Tallenna & Hae</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap" id="table-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULTS = {
+            url: 'https://pryozpgssennpryqlfng.supabase.co',
+            key: 'sb_publishable_LhfE2j0Pspb7WYYlZvRvkg_Cg6UsS97',
+            room: 'tikkiturnaus'
+        };
+
+        let latestPayload = null;
+
+        function getCfg() {
+            const params = new URLSearchParams(location.search);
+            const saved = JSON.parse(localStorage.getItem('live_top_viewer_cfg') || '{}');
+            return {
+                url: (params.get('url') || saved.url || DEFAULTS.url).trim().replace(/\/+$/, ''),
+                key: (params.get('key') || saved.key || DEFAULTS.key).trim(),
+                room: (params.get('room') || saved.room || DEFAULTS.room).trim() || 'tikkiturnaus'
+            };
+        }
+
+        function toggleCfg() {
+            const cfg = getCfg();
+            document.getElementById('cfg-url').value = cfg.url;
+            document.getElementById('cfg-key').value = cfg.key;
+            document.getElementById('cfg-room').value = cfg.room;
+            document.getElementById('cfg-box').classList.toggle('open');
+        }
+
+        function saveCfgAndFetch() {
+            const cfg = {
+                url: document.getElementById('cfg-url').value.trim().replace(/\/+$/, ''),
+                key: document.getElementById('cfg-key').value.trim(),
+                room: document.getElementById('cfg-room').value.trim() || 'tikkiturnaus'
+            };
+            localStorage.setItem('live_top_viewer_cfg', JSON.stringify(cfg));
+            document.getElementById('cfg-box').classList.remove('open');
+            fetchLiveTop();
+        }
+
+        function formatDuration(ms) {
+            if (!ms || ms < 0) return '-';
+            const totalSec = Math.floor(ms / 1000);
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            const pad = n => String(n).padStart(2, '0');
+            return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+        }
+
+        function fmtEur(val, signed = false) {
+            const n = Number(val || 0);
+            const absStr = Number.isInteger(n) ? String(Math.abs(n)) : Math.abs(n).toFixed(2).replace('.', ',');
+            if (!signed) return absStr + '€';
+            return (n > 0 ? '+' : (n < 0 ? '-' : '')) + absStr + '€';
+        }
+
+        async function fetchLiveTop() {
+            const cfg = getCfg();
+            const statusEl = document.getElementById('live-status');
+            if (!cfg.url || !cfg.key) {
+                statusEl.innerText = 'Aseta Supabase URL ja Key';
+                document.getElementById('cfg-box').classList.add('open');
+                return;
+            }
+            const url = `${cfg.url}/rest/v1/live_top_snapshots?room_id=eq.${encodeURIComponent(cfg.room)}&select=payload,updated_at`;
+            try {
+                const res = await fetch(url, {
+                    headers: {
+                        'apikey': cfg.key,
+                        'Authorization': `Bearer ${cfg.key}`
+                    }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const rows = await res.json();
+                if (!rows.length || !rows[0].payload) {
+                    statusEl.innerText = 'Ei dataa vielä';
+                    return;
+                }
+                latestPayload = rows[0].payload;
+                const t = new Date(rows[0].updated_at || latestPayload.updated_at).toLocaleTimeString('fi-FI');
+                statusEl.innerText = `Live • päivitetty ${t}`;
+                renderRows();
+            } catch (err) {
+                statusEl.innerText = 'Virhe haussa: ' + err.message;
+            }
+        }
+
+        function renderRows() {
+            if (!latestPayload) return;
+            const s = latestPayload.summary || {};
+            const potFmt = Number.isInteger(s.totalPot || 0) ? (s.totalPot || 0) : Number(s.totalPot || 0).toFixed(2).replace('.', ',');
+            const avgFmt = s.timedGamesCount > 0 ? formatDuration(s.avgDurationMs) : '-';
+            document.getElementById('live-meta').innerText =
+                `Kausi: ${latestPayload.season || '-'} | Turnauksia: ${s.totalTournsCount || 0} kpl | Pottikippo: ${potFmt} € | Tikkejä: ${s.grandTotalTricks || 0} kpl | Keskiarvokesto: ${avgFmt}`;
+
+            const criteria = document.getElementById('sort-select').value;
+            const players = (latestPayload.players || []).slice().sort((a, b) => {
+                if (criteria === 'tourns') return (b.tourns||0)-(a.tourns||0) || (b.wins||0)-(a.wins||0) || (b.netMoney||0)-(a.netMoney||0);
+                if (criteria === 'wins') return (b.wins||0)-(a.wins||0) || (b.tourns||0)-(a.tourns||0);
+                if (criteria === 'losses') return (b.losses||0)-(a.losses||0) || (b.wins||0)-(a.wins||0);
+                if (criteria === 'winPct') return (b.winPctVal||0)-(a.winPctVal||0) || (b.wins||0)-(a.wins||0);
+                if (criteria === 'netMoney') return (b.netMoney||0)-(a.netMoney||0);
+                if (criteria === 'totalSpent') return (b.totalSpent||0)-(a.totalSpent||0);
+                if (criteria === 'potPaid') return (b.potPaid||0)-(a.potPaid||0);
+                if (criteria === 'secondWins') return (b.secondWins||0)-(a.secondWins||0);
+                return 0;
+            });
+
+            let html = `<table><thead><tr>
+                <th>#</th><th>Pelaaja</th><th>V</th><th>Pelatut</th><th>Trn</th><th>Tikit</th><th>Ostot</th><th>Kippo</th><th>2V</th><th>Netto</th><th>Voitto-%</th>
+            </tr></thead><tbody>`;
+
+            players.forEach((p, idx) => {
+                const winPct = p.games > 0 ? ((p.wins / p.games) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+                const cls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
+                html += `<tr class="${cls}">
+                    <td>${idx + 1}</td>
+                    <td><strong>${p.name}</strong></td>
+                    <td>${p.wins || 0}</td>
+                    <td>${p.games || 0}</td>
+                    <td>${p.tourns || 0}</td>
+                    <td>${p.tricks || 0}</td>
+                    <td>${fmtEur(p.totalSpent)}</td>
+                    <td>${fmtEur(p.potPaid)}</td>
+                    <td>${p.secondWins || 0}</td>
+                    <td>${fmtEur(p.netMoney, true)}</td>
+                    <td>${winPct}</td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            document.getElementById('table-container').innerHTML = html;
+        }
+
+        fetchLiveTop();
+        setInterval(fetchLiveTop, 20000);
+    </script>
+</body>
+</html>
