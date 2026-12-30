@@ -9,40 +9,83 @@
             --bg: #000000;
             --card: #121212;
             --gold: #f5a623;
+            --burgundy: #9e0031;
             --text: #f8fafc;
             --sub: #a1a1aa;
             --border: #27272a;
             --win: #22c55e;
+            --loss: #ef4444;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background: var(--bg); color: var(--text); padding: 10px; }
-        .wrap { max-width: 1100px; margin: 0 auto; }
-        .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
-        h1 { font-size: 1.05rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .meta { font-size: 0.78rem; color: var(--sub); margin-top: 6px; line-height: 1.35; }
-        .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-        select, input, button { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: #000; color: var(--text); font-size: 0.85rem; }
-        button { background: var(--gold); color: #000; font-weight: bold; border: none; cursor: pointer; }
-        .table-wrap { width: 100%; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-        th { background: #18181b; color: var(--gold); padding: 7px 6px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; }
-        td { padding: 6px; border-bottom: 1px solid #27272a; white-space: nowrap; }
-        tbody tr:nth-child(even) { background: rgba(255,255,255,0.04); }
-        .rank-1 td { color: var(--gold); font-weight: bold; }
-        .rank-2 td { color: #e2e8f0; font-weight: bold; }
-        .rank-3 td { color: #e69555; font-weight: bold; }
-        .status { font-size: 0.75rem; color: var(--win); }
+        body { background: var(--bg); color: var(--text); padding: 8px; }
+        .wrap { max-width: 960px; margin: 0 auto; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+        h1 { font-size: 1rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .meta { font-size: 0.72rem; color: var(--sub); margin-top: 5px; line-height: 1.35; }
+        .controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+        select, button { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border); background: #000; color: var(--text); font-size: 0.8rem; }
+        select { flex: 1; min-width: 150px; }
+        button { background: var(--gold); color: #000; font-weight: bold; border: none; cursor: pointer; white-space: nowrap; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+        .tab-btn { flex: 1; background: #18181b; color: var(--sub); border: 1px solid var(--border); padding: 8px; border-radius: 8px; font-size: 0.82rem; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: rgba(245, 166, 35, 0.16); color: var(--gold); border-color: var(--gold); }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .status { font-size: 0.72rem; color: var(--win); }
+
+        /* Excel-like horizontal scroll with sticky rank + player name */
+        .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 6px; }
+        table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.76rem; }
+        th { background: #18181b; color: var(--gold); padding: 7px 7px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+        td { padding: 6px 7px; border-bottom: 1px solid #27272a; white-space: nowrap; background: #121212; }
+        tbody tr:nth-child(even) td { background: #19191d; }
+
+        .sticky-rank { position: sticky; left: 0; z-index: 3; width: 30px; min-width: 30px; text-align: center; }
+        th.sticky-rank { z-index: 4; background: #18181b; }
+        .sticky-player { position: sticky; left: 30px; z-index: 3; width: 84px; min-width: 84px; max-width: 84px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid #3f3f46; box-shadow: 2px 0 6px rgba(0, 0, 0, 0.55); }
+        th.sticky-player { z-index: 4; background: #18181b; }
+
+        tbody tr.rank-1 td { color: var(--gold); font-weight: bold; }
+        tbody tr.rank-2 td { color: #e2e8f0; font-weight: bold; }
+        tbody tr.rank-3 td { color: #e69555; font-weight: bold; }
+        .pos { color: var(--win); font-weight: 600; }
+        .neg { color: var(--loss); font-weight: 600; }
+
+        /* Finished games archive */
+        .game-card { background: #0b0b0c; border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-bottom: 8px; }
+        .game-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+        .game-title { font-size: 0.85rem; font-weight: bold; color: var(--gold); }
+        .game-tags { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 0.68rem; }
+        .tag { padding: 2px 6px; border-radius: 5px; background: #18181b; color: var(--sub); border: 1px solid var(--border); }
+        .tag-tourn { background: var(--burgundy); color: #fff; border-color: var(--burgundy); font-weight: bold; }
+        .tag-done { background: rgba(34, 197, 94, 0.16); color: var(--win); border-color: rgba(34, 197, 94, 0.4); font-weight: bold; }
+        .tables-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px; }
+        .t-box { background: #121212; border: 1px solid #27272a; border-radius: 6px; padding: 6px; }
+        .t-head { font-size: 0.74rem; font-weight: bold; color: var(--gold); margin-bottom: 4px; border-bottom: 1px solid #27272a; padding-bottom: 2px; }
+        .p-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.74rem; padding: 3px 0; border-bottom: 1px dashed #1f1f23; }
+        .p-row:last-child { border-bottom: none; }
+        .p-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .p-stats { display: flex; gap: 4px; align-items: center; flex-shrink: 0; font-size: 0.68rem; color: var(--sub); }
+        .res-badge { padding: 1px 5px; border-radius: 4px; font-weight: bold; color: #000; background: #a1a1aa; }
+        .res-w { background: var(--win); color: #000; }
+        .res-t { background: var(--gold); color: #000; }
+        .res-l { background: var(--loss); color: #fff; }
+        .empty { text-align: center; color: var(--sub); font-size: 0.8rem; padding: 18px 8px; }
     </style>
 </head>
 <body>
     <div class="wrap">
         <div class="card">
             <h1>
-                <span>♠️ TIKKITURNAUS ♥️ — LIVE TOP</span>
+                <span>♠️ TIKKITURNAUS ♥️ — LIVE</span>
                 <span class="status" id="live-status">Ladataan...</span>
             </h1>
             <div class="meta" id="live-meta">Kausi: - | Päivitetty: -</div>
-            <div class="controls">
+            <div class="tabs" style="margin-top:8px;">
+                <button class="tab-btn active" id="tab-top" onclick="switchTab('top')">🏆 TOP-lista</button>
+                <button class="tab-btn" id="tab-history" onclick="switchTab('history')">🏁 Pelatut pelit</button>
+            </div>
+            <div class="controls" id="top-controls">
                 <select id="sort-select" onchange="renderRows()">
                     <option value="tourns">Turnausvoitot (oletus)</option>
                     <option value="wins">Kokonaisvoitot</option>
@@ -53,12 +96,26 @@
                     <option value="potPaid">Kippo (€)</option>
                     <option value="secondWins">Kakkosvoitot (2V)</option>
                 </select>
-                <button onclick="fetchLiveTop()">🔄 Päivitä nyt</button>
+                <button onclick="fetchLiveTop()">🔄 Päivitä</button>
+            </div>
+            <div class="controls" id="history-controls" style="display:none;">
+                <select id="game-filter-select" onchange="renderFinishedGames()">
+                    <option value="all">Kaikki päättyneet pelit</option>
+                    <option value="tourn">Vain turnaukset</option>
+                    <option value="norm">Vain normaalit pelit</option>
+                </select>
+                <button onclick="fetchLiveTop()">🔄 Päivitä</button>
             </div>
         </div>
 
-        <div class="card">
-            <div class="table-wrap" id="table-container"></div>
+        <div class="panel active" id="panel-top">
+            <div class="card">
+                <div class="table-wrap" id="table-container"></div>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-history">
+            <div id="history-container"></div>
         </div>
     </div>
 
@@ -70,6 +127,7 @@
         };
 
         let latestPayload = null;
+        let showExtras = false;
 
         function getCfg() {
             const params = new URLSearchParams(location.search);
@@ -79,6 +137,16 @@
                 key: (params.get('key') || saved.key || DEFAULTS.key).trim(),
                 room: (params.get('room') || saved.room || DEFAULTS.room).trim() || 'tikkiturnaus'
             };
+        }
+
+        function switchTab(tab) {
+            const isTop = tab === 'top';
+            document.getElementById('tab-top').classList.toggle('active', isTop);
+            document.getElementById('tab-history').classList.toggle('active', !isTop);
+            document.getElementById('panel-top').classList.toggle('active', isTop);
+            document.getElementById('panel-history').classList.toggle('active', !isTop);
+            document.getElementById('top-controls').style.display = isTop ? 'flex' : 'none';
+            document.getElementById('history-controls').style.display = isTop ? 'none' : 'flex';
         }
 
         function formatDuration(ms) {
@@ -101,10 +169,6 @@
         async function fetchLiveTop() {
             const cfg = getCfg();
             const statusEl = document.getElementById('live-status');
-            if (!cfg.url || !cfg.key) {
-                statusEl.innerText = 'Aseta Supabase URL ja Key';
-                return;
-            }
             const url = `${cfg.url}/rest/v1/live_top_snapshots?room_id=eq.${encodeURIComponent(cfg.room)}&select=payload,updated_at`;
             try {
                 const res = await fetch(url, {
@@ -121,21 +185,27 @@
                 }
                 latestPayload = rows[0].payload;
                 const t = new Date(rows[0].updated_at || latestPayload.updated_at).toLocaleTimeString('fi-FI');
-                statusEl.innerText = `Live • päivitetty ${t}`;
+                statusEl.innerText = `Live • ${t}`;
+                renderMeta();
                 renderRows();
+                renderFinishedGames();
             } catch (err) {
-                statusEl.innerText = 'Virhe haussa: ' + err.message;
+                statusEl.innerText = 'Virhe: ' + err.message;
             }
         }
 
-        function renderRows() {
+        function renderMeta() {
             if (!latestPayload) return;
             const s = latestPayload.summary || {};
             const potFmt = Number.isInteger(s.totalPot || 0) ? (s.totalPot || 0) : Number(s.totalPot || 0).toFixed(2).replace('.', ',');
             const avgFmt = s.timedGamesCount > 0 ? formatDuration(s.avgDurationMs) : '-';
+            const gamesCount = (latestPayload.finishedGames || []).length;
             document.getElementById('live-meta').innerText =
-                `Kausi: ${latestPayload.season || '-'} | Turnauksia: ${s.totalTournsCount || 0} kpl | Pottikippo: ${potFmt} € | Tikkejä: ${s.grandTotalTricks || 0} kpl | Keskiarvokesto: ${avgFmt}`;
+                `Kausi: ${latestPayload.season || '-'} • Trn: ${s.totalTournsCount || 0} • Kippo: ${potFmt} € • Tikit: ${s.grandTotalTricks || 0} • Ka: ${avgFmt} • Päättyneitä: ${gamesCount}`;
+        }
 
+        function renderRows() {
+            if (!latestPayload) return;
             const criteria = document.getElementById('sort-select').value;
             const players = (latestPayload.players || []).slice().sort((a, b) => {
                 if (criteria === 'tourns') return (b.tourns||0)-(a.tourns||0) || (b.wins||0)-(a.wins||0) || (b.netMoney||0)-(a.netMoney||0);
@@ -149,16 +219,33 @@
                 return 0;
             });
 
+            if (!players.length) {
+                document.getElementById('table-container').innerHTML = '<div class="empty">Ei pelaajatilastoja vielä.</div>';
+                return;
+            }
+
             let html = `<table><thead><tr>
-                <th>#</th><th>Pelaaja</th><th>V</th><th>Pelatut</th><th>Trn</th><th>Tikit</th><th>Ostot</th><th>Kippo</th><th>2V</th><th>Netto</th><th>Voitto-%</th>
+                <th class="sticky-rank">#</th>
+                <th class="sticky-player">Pelaaja</th>
+                <th>V</th>
+                <th>Pelatut</th>
+                <th>Trn</th>
+                <th>Tikit</th>
+                <th>Ostot</th>
+                <th>Kippo</th>
+                <th>2V</th>
+                <th>Netto</th>
+                <th>Voitto-%</th>
             </tr></thead><tbody>`;
 
             players.forEach((p, idx) => {
                 const winPct = p.games > 0 ? ((p.wins / p.games) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
-                const cls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
-                html += `<tr class="${cls}">
-                    <td>${idx + 1}</td>
-                    <td><strong>${p.name}</strong></td>
+                const netVal = Number(p.netMoney || 0);
+                const netCls = netVal > 0 ? 'pos' : (netVal < 0 ? 'neg' : '');
+                const rankCls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
+                html += `<tr class="${rankCls}">
+                    <td class="sticky-rank">${idx + 1}</td>
+                    <td class="sticky-player"><strong>${p.name}</strong></td>
                     <td>${p.wins || 0}</td>
                     <td>${p.games || 0}</td>
                     <td>${p.tourns || 0}</td>
@@ -166,13 +253,75 @@
                     <td>${fmtEur(p.totalSpent)}</td>
                     <td>${fmtEur(p.potPaid)}</td>
                     <td>${p.secondWins || 0}</td>
-                    <td>${fmtEur(p.netMoney, true)}</td>
+                    <td class="${netCls}">${fmtEur(netVal, true)}</td>
                     <td>${winPct}</td>
                 </tr>`;
             });
 
             html += '</tbody></table>';
             document.getElementById('table-container').innerHTML = html;
+        }
+
+        function scoreLabel(score) {
+            if (score === 1) return { txt: 'V', cls: 'res-w' };
+            if (score === 2) return { txt: 'T', cls: 'res-t' };
+            if (score === 0) return { txt: 'H', cls: 'res-l' };
+            return { txt: '-', cls: '' };
+        }
+
+        function renderFinishedGames() {
+            const container = document.getElementById('history-container');
+            if (!latestPayload) return;
+            const filter = document.getElementById('game-filter-select').value;
+            let games = (latestPayload.finishedGames || []).slice();
+
+            if (filter === 'tourn') games = games.filter(g => g.isTournament);
+            if (filter === 'norm') games = games.filter(g => !g.isTournament);
+
+            if (!games.length) {
+                container.innerHTML = '<div class="card"><div class="empty">Ei päättyneitä pelejä vielä (päivitys tulee vasta, kun peli on merkitty päättyneeksi adminissa).</div></div>';
+                return;
+            }
+
+            container.innerHTML = games.map(g => {
+                const dur = g.durationMs > 0 ? formatDuration(g.durationMs) : '-';
+                const typeTag = g.isTournament
+                    ? '<span class="tag tag-tourn">Turnaus</span>'
+                    : '<span class="tag">Normaali</span>';
+
+                const tablesHtml = (g.tables || []).map(t => {
+                    const rowsHtml = (t.players || []).map(p => {
+                        const s = scoreLabel(p.score);
+                        const extras = [
+                            `T:${p.tricks || 0}`,
+                            p.secondWins ? `2V:${p.secondWins}` : null,
+                            p.pot ? 'Kippo' : null,
+                            p.advanced ? 'Fin' : null
+                        ].filter(Boolean).join(' • ');
+                        return `<div class="p-row">
+                            <span class="p-name">${p.name}</span>
+                            <span class="p-stats">
+                                <span>${extras}</span>
+                                <span class="res-badge ${s.cls}">${s.txt}</span>
+                            </span>
+                        </div>`;
+                    }).join('');
+                    return `<div class="t-box"><div class="t-head">${t.label}</div>${rowsHtml}</div>`;
+                }).join('');
+
+                return `<div class="game-card">
+                    <div class="game-top">
+                        <span class="game-title">${g.date} • ${g.gameNumber}. peli</span>
+                        <div class="game-tags">
+                            <span class="tag tag-done">Päättynyt</span>
+                            ${typeTag}
+                            <span class="tag">⏱ ${dur}</span>
+                            <span class="tag">${g.stake ?? 10}€</span>
+                        </div>
+                    </div>
+                    <div class="tables-grid">${tablesHtml}</div>
+                </div>`;
+            }).join('');
         }
 
         fetchLiveTop();
