@@ -40,10 +40,7 @@
         td { padding: 6px 7px; border-bottom: 1px solid #27272a; white-space: nowrap; background: #121212; }
         tbody tr:nth-child(even) td { background: #19191d; }
 
-        .sticky-rank { position: sticky; left: 0; z-index: 3; width: 30px; min-width: 30px; text-align: center; }
-        th.sticky-rank { z-index: 4; background: #18181b; }
-        .sticky-player { position: sticky; left: 30px; z-index: 3; width: 84px; min-width: 84px; max-width: 84px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid #3f3f46; box-shadow: 2px 0 6px rgba(0, 0, 0, 0.55); }
-        th.sticky-player { z-index: 4; background: #18181b; }
+
 
         tbody tr.rank-1 td { color: var(--gold); font-weight: bold; }
         tbody tr.rank-2 td { color: #e2e8f0; font-weight: bold; }
@@ -71,6 +68,19 @@
         .res-t { background: var(--gold); color: #000; }
         .res-l { background: var(--loss); color: #fff; }
         .empty { text-align: center; color: var(--sub); font-size: 0.8rem; padding: 18px 8px; }
+        .cmp-chk { width: 14px; height: 14px; accent-color: var(--gold); cursor: pointer; vertical-align: middle; margin-right: 4px; }
+        .sticky-cmp { position: sticky; left: 0; z-index: 3; width: 26px; min-width: 26px; text-align: center; }
+        th.sticky-cmp { z-index: 4; background: #18181b; }
+        .sticky-rank { position: sticky; left: 26px; z-index: 3; width: 28px; min-width: 28px; text-align: center; }
+        th.sticky-rank { z-index: 4; background: #18181b; }
+        .sticky-player { position: sticky; left: 54px; z-index: 3; width: 84px; min-width: 84px; max-width: 84px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid #3f3f46; box-shadow: 2px 0 6px rgba(0, 0, 0, 0.55); }
+        th.sticky-player { z-index: 4; background: #18181b; }
+        tbody tr.cmp-selected td { background: #1f1a0a !important; border-bottom-color: rgba(245, 166, 35, 0.45); }
+        tbody tr.cmp-divider td { border-bottom: 2px solid var(--gold) !important; }
+        .cmp-bar { display: none; margin-top: 8px; padding: 7px 9px; border-radius: 8px; background: #18181b; border: 1px solid rgba(245, 166, 35, 0.45); font-size: 0.75rem; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .cmp-bar.active { display: flex; }
+        .cmp-bar button { padding: 4px 8px; font-size: 0.72rem; }
+        .btn-ghost { background: #27272a !important; color: var(--text) !important; border: 1px solid var(--border) !important; }
     </style>
 </head>
 <body>
@@ -99,10 +109,13 @@
                 <button onclick="fetchLiveTop()">🔄 Päivitä</button>
             </div>
             <div class="controls" id="history-controls" style="display:none;">
+                <select id="date-filter-select" onchange="renderFinishedGames()">
+                    <option value="all">Kaikki päivämäärät</option>
+                </select>
                 <select id="game-filter-select" onchange="renderFinishedGames()">
-                    <option value="all">Kaikki päättyneet pelit</option>
-                    <option value="tourn">Vain turnaukset</option>
-                    <option value="norm">Vain normaalit pelit</option>
+                    <option value="all">Kaikki tyypit</option>
+                    <option value="tourn">Turnaukset</option>
+                    <option value="norm">Normaalit</option>
                 </select>
                 <button onclick="fetchLiveTop()">🔄 Päivitä</button>
             </div>
@@ -110,7 +123,14 @@
 
         <div class="panel active" id="panel-top">
             <div class="card">
-                <div class="table-wrap" id="table-container"></div>
+                <div class="cmp-bar" id="cmp-bar">
+                    <span id="cmp-summary">Vertailussa: 0 pelaajaa</span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn-ghost" id="cmp-only-btn" onclick="toggleCompareOnly()">Näytä vain valitut</button>
+                        <button class="btn-ghost" onclick="clearCompare()">Tyhjennä</button>
+                    </div>
+                </div>
+                <div class="table-wrap" id="table-container" style="margin-top:6px;"></div>
             </div>
         </div>
 
@@ -127,7 +147,8 @@
         };
 
         let latestPayload = null;
-        let showExtras = false;
+        let selectedCompare = new Set();
+        let compareOnly = false;
 
         function getCfg() {
             const params = new URLSearchParams(location.search);
@@ -188,6 +209,7 @@
                 statusEl.innerText = `Live • ${t}`;
                 renderMeta();
                 renderRows();
+                populateDateFilter();
                 renderFinishedGames();
             } catch (err) {
                 statusEl.innerText = 'Virhe: ' + err.message;
@@ -204,10 +226,52 @@
                 `Kausi: ${latestPayload.season || '-'} • Trn: ${s.totalTournsCount || 0} • Kippo: ${potFmt} € • Tikit: ${s.grandTotalTricks || 0} • Ka: ${avgFmt} • Päättyneitä: ${gamesCount}`;
         }
 
+        function toggleCompare(name) {
+            if (selectedCompare.has(name)) {
+                selectedCompare.delete(name);
+            } else {
+                selectedCompare.add(name);
+            }
+            if (selectedCompare.size === 0) compareOnly = false;
+            renderRows();
+        }
+
+        function toggleCompareOnly() {
+            if (selectedCompare.size === 0) return;
+            compareOnly = !compareOnly;
+            renderRows();
+        }
+
+        function clearCompare() {
+            selectedCompare.clear();
+            compareOnly = false;
+            renderRows();
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
+        }
+
+        function renderCompareBar() {
+            const bar = document.getElementById('cmp-bar');
+            const summary = document.getElementById('cmp-summary');
+            const onlyBtn = document.getElementById('cmp-only-btn');
+            const count = selectedCompare.size;
+            if (!bar) return;
+            if (count === 0) {
+                bar.classList.remove('active');
+                return;
+            }
+            bar.classList.add('active');
+            const names = Array.from(selectedCompare).join(', ');
+            summary.innerText = `Vertailussa (${count}): ${names}`;
+            onlyBtn.innerText = compareOnly ? 'Näytä kaikki' : 'Näytä vain valitut';
+        }
+
         function renderRows() {
             if (!latestPayload) return;
             const criteria = document.getElementById('sort-select').value;
-            const players = (latestPayload.players || []).slice().sort((a, b) => {
+            const ranked = (latestPayload.players || []).slice().sort((a, b) => {
                 if (criteria === 'tourns') return (b.tourns||0)-(a.tourns||0) || (b.wins||0)-(a.wins||0) || (b.netMoney||0)-(a.netMoney||0);
                 if (criteria === 'wins') return (b.wins||0)-(a.wins||0) || (b.tourns||0)-(a.tourns||0);
                 if (criteria === 'losses') return (b.losses||0)-(a.losses||0) || (b.wins||0)-(a.wins||0);
@@ -217,14 +281,21 @@
                 if (criteria === 'potPaid') return (b.potPaid||0)-(a.potPaid||0);
                 if (criteria === 'secondWins') return (b.secondWins||0)-(a.secondWins||0);
                 return 0;
-            });
+            }).map((p, idx) => ({ ...p, _rank: idx + 1 }));
 
-            if (!players.length) {
+            renderCompareBar();
+
+            if (!ranked.length) {
                 document.getElementById('table-container').innerHTML = '<div class="empty">Ei pelaajatilastoja vielä.</div>';
                 return;
             }
 
+            const selectedRows = ranked.filter(p => selectedCompare.has(p.name));
+            const otherRows = compareOnly ? [] : ranked.filter(p => !selectedCompare.has(p.name));
+            const orderedRows = [...selectedRows, ...otherRows];
+
             let html = `<table><thead><tr>
+                <th class="sticky-cmp" title="Vertaa">✓</th>
                 <th class="sticky-rank">#</th>
                 <th class="sticky-player">Pelaaja</th>
                 <th>V</th>
@@ -238,14 +309,19 @@
                 <th>Voitto-%</th>
             </tr></thead><tbody>`;
 
-            players.forEach((p, idx) => {
+            orderedRows.forEach((p, idx) => {
+                const isSel = selectedCompare.has(p.name);
+                const isLastSelected = isSel && !compareOnly && idx === selectedRows.length - 1 && otherRows.length > 0;
                 const winPct = p.games > 0 ? ((p.wins / p.games) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
                 const netVal = Number(p.netMoney || 0);
                 const netCls = netVal > 0 ? 'pos' : (netVal < 0 ? 'neg' : '');
-                const rankCls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
-                html += `<tr class="${rankCls}">
-                    <td class="sticky-rank">${idx + 1}</td>
-                    <td class="sticky-player"><strong>${p.name}</strong></td>
+                const rankCls = p._rank === 1 ? 'rank-1' : (p._rank === 2 ? 'rank-2' : (p._rank === 3 ? 'rank-3' : ''));
+                const rowCls = [rankCls, isSel ? 'cmp-selected' : '', isLastSelected ? 'cmp-divider' : ''].filter(Boolean).join(' ');
+                const safeName = escapeAttr(p.name);
+                html += `<tr class="${rowCls}">
+                    <td class="sticky-cmp"><input type="checkbox" class="cmp-chk" aria-label="Vertaa ${safeName}" ${isSel ? 'checked' : ''} onchange="toggleCompare(decodeURIComponent('${encodeURIComponent(p.name)}'))"></td>
+                    <td class="sticky-rank">${p._rank}</td>
+                    <td class="sticky-player"><strong>${escapeAttr(p.name)}</strong></td>
                     <td>${p.wins || 0}</td>
                     <td>${p.games || 0}</td>
                     <td>${p.tourns || 0}</td>
@@ -269,12 +345,32 @@
             return { txt: '-', cls: '' };
         }
 
+        function populateDateFilter() {
+            const select = document.getElementById('date-filter-select');
+            if (!select || !latestPayload) return;
+            const prev = select.value || 'all';
+            const games = latestPayload.finishedGames || [];
+            const dates = Array.from(new Set(games.map(g => g.date).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+
+            select.innerHTML = '<option value="all">Kaikki päivämäärät</option>';
+            dates.forEach(d => {
+                const count = games.filter(g => g.date === d).length;
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.innerText = `${d} (${count})`;
+                select.appendChild(opt);
+            });
+            select.value = dates.includes(prev) ? prev : 'all';
+        }
+
         function renderFinishedGames() {
             const container = document.getElementById('history-container');
             if (!latestPayload) return;
+            const dateFilter = document.getElementById('date-filter-select')?.value || 'all';
             const filter = document.getElementById('game-filter-select').value;
             let games = (latestPayload.finishedGames || []).slice();
 
+            if (dateFilter !== 'all') games = games.filter(g => g.date === dateFilter);
             if (filter === 'tourn') games = games.filter(g => g.isTournament);
             if (filter === 'norm') games = games.filter(g => !g.isTournament);
 
