@@ -32,9 +32,6 @@
         .rank-2 td { color: #e2e8f0; font-weight: bold; }
         .rank-3 td { color: #e69555; font-weight: bold; }
         .status { font-size: 0.75rem; color: var(--win); }
-        .cfg-box { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-        .cfg-box.open { display: block; }
-        .cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
     </style>
 </head>
 <body>
@@ -57,17 +54,6 @@
                     <option value="secondWins">Kakkosvoitot (2V)</option>
                 </select>
                 <button onclick="fetchLiveTop()">🔄 Päivitä nyt</button>
-                <button style="background:#27272a;color:#fff;" onclick="toggleCfg()">⚙️ Asetukset</button>
-            </div>
-            <div class="cfg-box" id="cfg-box">
-                <div class="cfg-grid">
-                    <input id="cfg-url" placeholder="https://xxxx.supabase.co">
-                    <input id="cfg-key" placeholder="Supabase Anon Key">
-                    <input id="cfg-room" placeholder="Huone-ID (esim. tikkiturnaus)">
-                </div>
-                <div class="controls">
-                    <button onclick="saveCfgAndFetch()">Tallenna & Hae</button>
-                </div>
             </div>
         </div>
 
@@ -95,25 +81,6 @@
             };
         }
 
-        function toggleCfg() {
-            const cfg = getCfg();
-            document.getElementById('cfg-url').value = cfg.url;
-            document.getElementById('cfg-key').value = cfg.key;
-            document.getElementById('cfg-room').value = cfg.room;
-            document.getElementById('cfg-box').classList.toggle('open');
-        }
-
-        function saveCfgAndFetch() {
-            const cfg = {
-                url: document.getElementById('cfg-url').value.trim().replace(/\/+$/, ''),
-                key: document.getElementById('cfg-key').value.trim(),
-                room: document.getElementById('cfg-room').value.trim() || 'tikkiturnaus'
-            };
-            localStorage.setItem('live_top_viewer_cfg', JSON.stringify(cfg));
-            document.getElementById('cfg-box').classList.remove('open');
-            fetchLiveTop();
-        }
-
         function formatDuration(ms) {
             if (!ms || ms < 0) return '-';
             const totalSec = Math.floor(ms / 1000);
@@ -136,7 +103,6 @@
             const statusEl = document.getElementById('live-status');
             if (!cfg.url || !cfg.key) {
                 statusEl.innerText = 'Aseta Supabase URL ja Key';
-                document.getElementById('cfg-box').classList.add('open');
                 return;
             }
             const url = `${cfg.url}/rest/v1/live_top_snapshots?room_id=eq.${encodeURIComponent(cfg.room)}&select=payload,updated_at`;
