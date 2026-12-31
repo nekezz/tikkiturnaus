@@ -6,7 +6,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Tikki TOP">
-    <title>Tikkiturnaus — Live TOP</title>
+    <title>Tikkiturnaus — Live TOP & Tikki Online</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --bg-color: #000000;
@@ -21,6 +22,35 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background: var(--bg-color); color: var(--text-main); padding: 10px; font-size: 0.9rem; }
         .wrap { max-width: 1100px; margin: 0 auto; }
+
+        /* YLÄVALIKKO */
+        .top-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px;
+        }
+        .nav-tab {
+            flex: 1;
+            background: transparent;
+            color: var(--text-sub);
+            border: 1px solid transparent;
+            border-radius: 7px;
+            padding: 9px 12px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .nav-tab.active {
+            background: var(--accent-gold);
+            color: #000000;
+        }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
         .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
         h1 { font-size: 1.05rem; color: var(--accent-gold); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
         .meta { font-size: 0.72rem; color: var(--text-sub); margin-bottom: 8px; line-height: 1.35; }
@@ -29,6 +59,10 @@
         label { font-size: 0.7rem; color: var(--text-sub); display: block; margin-bottom: 3px; }
         select, input, button { width: 100%; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--border); background: #000000; color: var(--text-main); font-size: 0.85rem; }
         button { background: var(--accent-gold); color: #000000; font-weight: bold; cursor: pointer; border: none; width: auto; padding: 7px 12px; }
+        button.sec { background: #18181b; color: var(--text-main); border: 1px solid var(--border); }
+        button.win { background: var(--win); color: #000000; }
+        button.danger { background: var(--loss); color: #fff; }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
         .badge { font-size: 0.7rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: #18181b; color: var(--text-sub); }
         .badge.ok { border-color: var(--win); color: var(--win); }
         .badge.err { border-color: var(--loss); color: var(--loss); }
@@ -80,87 +114,300 @@
         .recent-box h3 { font-size: 0.78rem; color: var(--accent-gold); margin-bottom: 5px; }
         .recent-row { padding: 4px 0; border-bottom: 1px solid #1f1f23; display: flex; justify-content: space-between; gap: 8px; }
         .recent-row:last-child { border-bottom: none; }
-        .cfg-panel { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
-        .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        @media (max-width: 640px) { .cfg-grid { grid-template-columns: 1fr; } }
+
+        /* TIKKI ONLINE */
+        .tikki-felt {
+            background: radial-gradient(circle at center, #14532d 0%, #052e16 100%);
+            border: 2px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .tikki-players-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .tikki-seat {
+            background: rgba(0, 0, 0, 0.78);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px;
+            font-size: 0.78rem;
+        }
+        .tikki-seat.turn { border-color: var(--accent-gold); box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.45); }
+        .tikki-seat-hdr { display: flex; justify-content: space-between; font-weight: bold; color: var(--accent-gold); margin-bottom: 4px; gap: 4px; align-items: center; }
+        .dealer-tag { font-size: 0.66rem; background: var(--accent-gold); color: #000; padding: 1px 6px; border-radius: 999px; font-weight: bold; }
+        .draw-card-box {
+            margin-top: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            color: #111827;
+            border: 2px solid var(--accent-gold);
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+        .draw-card-box.red { color: #dc2626; }
+        .tikki-center {
+            background: rgba(0, 0, 0, 0.62);
+            border: 1px dashed rgba(245, 166, 35, 0.65);
+            border-radius: 10px;
+            padding: 12px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-align: center;
+        }
+        .trick-banner {
+            background: #1f1707;
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            font-weight: bold;
+            font-size: 0.96rem;
+            padding: 6px 14px;
+            border-radius: 999px;
+        }
+        .play-again-box {
+            display: none;
+            background: rgba(0, 0, 0, 0.92);
+            border: 2px solid var(--accent-gold);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .play-again-box.active { display: block; }
+        .play-again-box h2 { color: var(--accent-gold); font-size: 1rem; margin-bottom: 6px; }
+        .trick-cards-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .playing-card {
+            background: #ffffff;
+            color: #111827;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            min-width: 60px;
+            height: 86px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.05rem;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+            user-select: none;
+        }
+        .playing-card.red { color: #dc2626; }
+        .playing-card.playable { cursor: pointer; border-color: var(--accent-gold); transition: transform 0.12s; }
+        .playing-card.playable:hover { transform: translateY(-6px); }
+        .playing-card.disabled { opacity: 0.45; cursor: not-allowed; }
+        .playing-card .card-who { font-size: 0.62rem; color: #334155; font-weight: normal; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .hand-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+
+        /* SELVÄT LYÖDYT KORTIT PELAAJIEN VIERESSÄ / ALLA */
+        .played-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+        .played-mini-card {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            padding: 4px 6px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            background: #ffffff;
+            color: #111827;
+            border: 2px solid #94a3b8;
+            line-height: 1.05;
+        }
+        .played-mini-card.red { color: #dc2626; }
+        .played-mini-card.win { border-color: var(--accent-gold); background: #fef3c7; box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.55); }
+        .played-mini-card small { font-size: 0.6rem; color: #475569; font-weight: 600; }
+
+        .trick-log { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+        .trick-row { background: #000000; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 0.75rem; }
+        .trick-row-hdr { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--accent-gold); font-weight: bold; margin-bottom: 4px; }
+        .room-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: #000; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+        .row-flex { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; }
+        .rule-box { background: #000; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.75rem; color: var(--text-sub); line-height: 1.45; }
+        .rule-box strong { color: var(--accent-gold); }
     </style>
 </head>
 <body>
 <div class="wrap">
-    <div class="card">
-        <h1>
-            <span>♠️ TIKKITURNAUS — LIVE TOP ♥️</span>
-            <span id="status-badge" class="badge">Ladataan...</span>
-        </h1>
-        <div id="meta-line" class="meta">Kausi: - | Päivitetty: -</div>
-
-        <div class="summary-grid">
-            <div class="stat-box"><div class="stat-val" id="sum-tourns">0</div><div class="stat-lbl">Turnauksia</div></div>
-            <div class="stat-box"><div class="stat-val" id="sum-pot">0 €</div><div class="stat-lbl">Kauden Kippo (Finaali)</div></div>
-            <div class="stat-box"><div class="stat-val" id="sum-tricks">0</div><div class="stat-lbl">Tikkejä</div></div>
-            <div class="stat-box"><div class="stat-val" id="sum-avg">-</div><div class="stat-lbl">Keskiarvokesto</div></div>
-        </div>
-
-        <div class="controls">
-            <div>
-                <label for="sort-select">Järjestys:</label>
-                <select id="sort-select" onchange="render()">
-                    <option value="tourns">Turnausvoitot (oletus)</option>
-                    <option value="wins">Kokonaisvoitot</option>
-                    <option value="losses">Häviöt</option>
-                    <option value="winPct">Voitto-%</option>
-                    <option value="netMoney">Netto (€)</option>
-                    <option value="totalSpent">Ostot (€)</option>
-                    <option value="potPaid">Kippo (€)</option>
-                    <option value="secondWins">Kakkosvoitot (2V)</option>
-                    <option value="finals">Finaalipöydät</option>
-                </select>
-            </div>
-            <div>
-                <label for="filter-input">Suodata pelaaja:</label>
-                <input id="filter-input" type="text" placeholder="Hae nimellä..." oninput="render()">
-            </div>
-            <div style="display:flex; gap:6px;">
-                <button onclick="fetchSnapshot(true)">🔄 Päivitä</button>
-            </div>
-        </div>
-
-        <div id="compare-bar" class="compare-bar">
-            <div class="compare-chips" id="compare-chips"></div>
-            <div style="display:flex; gap:6px;">
-                <button type="button" onclick="openCompareModal()">⚖️ Vertaa</button>
-                <button type="button" class="close-btn" onclick="clearCompare()">Tyhjennä</button>
-            </div>
-        </div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th class="sticky-col-1">#</th>
-                        <th class="sticky-col-2">Pelaaja</th>
-                        <th>Vertaa</th>
-                        <th>Voitot</th>
-                        <th>Pelatut</th>
-                        <th>Trn</th>
-                        <th>Tikit</th>
-                        <th>Ostot</th>
-                        <th>Kippo</th>
-                        <th>2V</th>
-                        <th>Fin</th>
-                        <th>Netto</th>
-                        <th>Ka/p</th>
-                        <th>Voitto-%</th>
-                    </tr>
-                </thead>
-                <tbody id="top-tbody"></tbody>
-            </table>
-        </div>
-        <div class="note">Klikkaa pelaajan nimeä avataksesi pelaajakortin ja viimeisimmät pelit. Kippo kertyy koko kauden Grande Finaaliin.</div>
+    <div class="top-nav">
+        <button class="nav-tab active" id="tab-top" onclick="switchView('top')">📊 Live TOP</button>
+        <button class="nav-tab" id="tab-online" onclick="switchView('online')">🃏 Tikki Online</button>
     </div>
 
-    <div class="card">
-        <h1><span>🏁 Viimeisimmät päättyneet pelit</span></h1>
-        <div id="games-list" class="games-list"></div>
+    <!-- NÄKYMÄ 1: LIVE TOP -->
+    <div id="view-top" class="view-section active">
+        <div class="card">
+            <h1>
+                <span>♠️ TIKKITURNAUS — LIVE TOP ♥️</span>
+                <span id="status-badge" class="badge">Ladataan...</span>
+            </h1>
+            <div id="meta-line" class="meta">Kausi: - | Päivitetty: -</div>
+
+            <div class="summary-grid">
+                <div class="stat-box"><div class="stat-val" id="sum-tourns">0</div><div class="stat-lbl">Turnauksia</div></div>
+                <div class="stat-box"><div class="stat-val" id="sum-pot">0 €</div><div class="stat-lbl">Kauden Kippo (Finaali)</div></div>
+                <div class="stat-box"><div class="stat-val" id="sum-tricks">0</div><div class="stat-lbl">Tikkejä</div></div>
+                <div class="stat-box"><div class="stat-val" id="sum-avg">-</div><div class="stat-lbl">Keskiarvokesto</div></div>
+            </div>
+
+            <div class="controls">
+                <div>
+                    <label for="sort-select">Järjestys:</label>
+                    <select id="sort-select" onchange="render()">
+                        <option value="tourns">Turnausvoitot (oletus)</option>
+                        <option value="wins">Kokonaisvoitot</option>
+                        <option value="losses">Häviöt</option>
+                        <option value="winPct">Voitto-%</option>
+                        <option value="netMoney">Netto (€)</option>
+                        <option value="totalSpent">Ostot (€)</option>
+                        <option value="potPaid">Kippo (€)</option>
+                        <option value="secondWins">Kakkosvoitot (2V)</option>
+                        <option value="finals">Finaalipöydät</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-input">Suodata pelaaja:</label>
+                    <input id="filter-input" type="text" placeholder="Hae nimellä..." oninput="render()">
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button onclick="fetchSnapshot(true)">🔄 Päivitä</button>
+                </div>
+            </div>
+
+            <div id="compare-bar" class="compare-bar">
+                <div class="compare-chips" id="compare-chips"></div>
+                <div style="display:flex; gap:6px;">
+                    <button type="button" onclick="openCompareModal()">⚖️ Vertaa</button>
+                    <button type="button" class="close-btn" onclick="clearCompare()">Tyhjennä</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="sticky-col-1">#</th>
+                            <th class="sticky-col-2">Pelaaja</th>
+                            <th>Vertaa</th>
+                            <th>Voitot</th>
+                            <th>Pelatut</th>
+                            <th>Trn</th>
+                            <th>Tikit</th>
+                            <th>Ostot</th>
+                            <th>Kippo</th>
+                            <th>2V</th>
+                            <th>Fin</th>
+                            <th>Netto</th>
+                            <th>Ka/p</th>
+                            <th>Voitto-%</th>
+                        </tr>
+                    </thead>
+                    <tbody id="top-tbody"></tbody>
+                </table>
+            </div>
+            <div class="note">Klikkaa pelaajan nimeä avataksesi pelaajakortin ja viimeisimmät pelit. Kippo kertyy koko kauden Grande Finaaliin.</div>
+        </div>
+
+        <div class="card">
+            <h1><span>🏁 Viimeisimmät päättyneet pelit</span></h1>
+            <div id="games-list" class="games-list"></div>
+        </div>
+    </div>
+
+    <!-- NÄKYMÄ 2: TIKKI ONLINE -->
+    <div id="view-online" class="view-section">
+        <!-- AULA -->
+        <div id="tikki-lobby">
+            <div class="card">
+                <h1>
+                    <span>🃏 Tikki Online — Aula</span>
+                    <span id="online-status" class="badge">Yhdistetään...</span>
+                </h1>
+                <div class="rule-box" style="margin-bottom:10px;">
+                    <strong>Säännöt:</strong> 52 kortin pakka (2–A) • 5 korttia/pelaaja • Pienin kortti arpoo jakajan (2 s viive, tasapeli uusitaan) • <strong>Maapakko</strong> • Tikki (= piste) jaetaan vasta kun kaikki 5 korttia on lyöty: <strong>2-kortilla +2 p</strong>, muuten <strong>+1 p</strong> • <strong>5 pisteellä voittaa</strong>.
+                </div>
+                <div class="controls" style="grid-template-columns: 1fr 1fr auto;">
+                    <div>
+                        <label for="tikki-nick">Oma nimimerkki</label>
+                        <input id="tikki-nick" type="text" placeholder="Esim. Matti" maxlength="16">
+                    </div>
+                    <div>
+                        <label for="tikki-room-name">Uuden pöydän nimi</label>
+                        <input id="tikki-room-name" type="text" placeholder="Perjantai-Tikki" maxlength="24">
+                    </div>
+                    <div class="row-flex">
+                        <button onclick="createTikkiRoom()">➕ Luo pöytä</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h1>
+                    <span>🪑 Avoimet &amp; käynnissä olevat pöydät</span>
+                    <button class="sec" onclick="loadTikkiRooms()">🔄 Päivitä</button>
+                </h1>
+                <div id="tikki-rooms-list" class="games-list"></div>
+            </div>
+        </div>
+
+        <!-- PELIPÖYTÄ -->
+        <div id="tikki-table-view" style="display:none;">
+            <div class="card">
+                <h1>
+                    <span id="room-title">Pöytä</span>
+                    <div class="row-flex">
+                        <button class="sec" id="btn-add-bot" onclick="addBotToRoom()" style="display:none;">🤖 Lisää botti</button>
+                        <button id="btn-start-game" onclick="startTikkiGame()" style="display:none;">▶️ Aloita peli</button>
+                        <button class="danger" onclick="leaveTikkiRoom()">🚪 Poistu</button>
+                    </div>
+                </h1>
+                <div id="game-status-line" class="meta">Odotetaan pelaajia...</div>
+
+                <!-- PELATAANKO UUDESTAAN? -->
+                <div id="play-again-box" class="play-again-box">
+                    <h2 id="play-again-title">🏆 Peli päättyi!</h2>
+                    <div class="meta" style="color:#e2e8f0; margin-bottom:10px;">Pelataanko uudestaan?</div>
+                    <div class="row-flex">
+                        <button class="win" onclick="startTikkiGame()">✅ Pelataanko uudestaan? (Kyllä)</button>
+                        <button class="danger" onclick="leaveTikkiRoom()">❌ Ei (Poistu pöydästä)</button>
+                    </div>
+                </div>
+
+                <div class="tikki-felt">
+                    <div id="tikki-seats" class="tikki-players-grid"></div>
+                    <div class="tikki-center">
+                        <div id="trick-banner" class="trick-banner" style="display:none;"></div>
+                        <div id="center-label" class="meta" style="margin:0; color:#f8fafc;">Nykyinen tikki</div>
+                        <div id="center-cards" class="trick-cards-row"></div>
+                        <div id="center-actions" class="row-flex"></div>
+                    </div>
+                    <div style="margin-top:10px; text-align:center;">
+                        <div class="meta" style="color:#f8fafc; margin-bottom:4px;">Omat kortit (klikkaa korttia lyödäksesi)</div>
+                        <div id="my-hand" class="hand-row"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LYÖNTIJÄRJESTYS KOKO AJAN NÄKYVISSÄ -->
+            <div class="card">
+                <h1><span>📜 Lyöntijärjestys (koko ajan näkyvissä)</span></h1>
+                <div id="player-played-columns" class="games-list"></div>
+                <div id="trick-history-log" class="trick-log"></div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -189,6 +436,7 @@
 </div>
 
 <script>
+// ==================== YHTEINEN SUPABASE-KONFIGURAATIO ====================
 const DEFAULT_CFG = {
     url: 'https://pryozpgssennpryqlfng.supabase.co',
     key: 'sb_publishable_LhfE2j0Pspb7WYYlZvRvkg_Cg6UsS97',
@@ -207,6 +455,17 @@ function getCfg() {
     }
 }
 
+function switchView(view) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    document.getElementById('tab-' + view).classList.add('active');
+    if (view === 'online') {
+        initTikkiOnline();
+    }
+}
+
+// ==================== LIVE TOP ====================
 function formatDuration(ms) {
     if (!ms || ms <= 0) return '-';
     const sec = Math.floor(ms / 1000);
@@ -525,6 +784,763 @@ document.getElementById('top-tbody').addEventListener('click', (e) => {
 
 fetchSnapshot(false);
 pollTimer = setInterval(() => fetchSnapshot(false), 15000);
+
+// ==================== TIKKI ONLINE ====================
+const SUITS = ['♣', '♦', '♥', '♠'];
+const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+const RANK_VAL = { '2':2, '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14 };
+const CARDS_PER_HAND = 5;
+
+let sbClient = null;
+let tikkiInited = false;
+let currentRoomId = null;
+let currentRoomRow = null;
+let roomSub = null;
+let myClientId = localStorage.getItem('tikki_client_id');
+if (!myClientId) {
+    myClientId = 'p_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('tikki_client_id', myClientId);
+}
+
+function setOnlineBadge(text, cls) {
+    const el = document.getElementById('online-status');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'badge' + (cls ? ' ' + cls : '');
+}
+
+function getMyNick() {
+    const el = document.getElementById('tikki-nick');
+    let nick = (el?.value || '').trim();
+    if (!nick) nick = localStorage.getItem('tikki_nick') || '';
+    if (!nick) {
+        nick = 'Pelaaja-' + myClientId.slice(-3);
+        if (el) el.value = nick;
+    }
+    localStorage.setItem('tikki_nick', nick);
+    return nick;
+}
+
+function initTikkiOnline() {
+    if (tikkiInited) {
+        loadTikkiRooms();
+        return;
+    }
+    tikkiInited = true;
+    const savedNick = localStorage.getItem('tikki_nick');
+    if (savedNick) document.getElementById('tikki-nick').value = savedNick;
+
+    const cfg = getCfg();
+    try {
+        if (window.supabase && cfg.url && cfg.key) {
+            sbClient = window.supabase.createClient(cfg.url, cfg.key);
+            setOnlineBadge('Online • Supabase', 'ok');
+        } else {
+            setOnlineBadge('Supabase puuttuu', 'err');
+        }
+    } catch (e) {
+        setOnlineBadge('Yhteysvirhe', 'err');
+    }
+    loadTikkiRooms();
+}
+
+function buildDeck() {
+    const deck = [];
+    for (const suit of SUITS) {
+        for (const rank of RANKS) {
+            deck.push({ suit, rank, id: rank + suit });
+        }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+}
+
+function isRedSuit(suit) {
+    return suit === '♥' || suit === '♦';
+}
+
+function countRemainingHumans(st, excludeId) {
+    const players = st.players || [];
+    const activeSet = new Set(Array.isArray(st.activeHumans) ? st.activeHumans : players.filter(p => !p.isBot).map(p => p.id));
+    return players.filter(p => !p.isBot && p.id !== excludeId && activeSet.has(p.id)).length;
+}
+
+async function deleteTikkiRoom(roomId) {
+    if (!sbClient || !roomId) return;
+    await sbClient.from('tikki_rooms').delete().eq('id', roomId);
+}
+
+function handlePageClose() {
+    if (!currentRoomId || !currentRoomRow) return;
+    const cfg = getCfg();
+    const st = structuredClone(currentRoomRow.state || {});
+    const remainingHumans = countRemainingHumans(st, myClientId);
+    const baseUrl = `${cfg.url}/rest/v1/tikki_rooms?id=eq.${encodeURIComponent(currentRoomId)}`;
+    const headers = {
+        'apikey': cfg.key,
+        'Authorization': `Bearer ${cfg.key}`,
+        'Content-Type': 'application/json'
+    };
+
+    if (remainingHumans === 0) {
+        fetch(baseUrl, { method: 'DELETE', headers, keepalive: true }).catch(() => {});
+    } else {
+        st.activeHumans = (Array.isArray(st.activeHumans) ? st.activeHumans : (st.players || []).filter(p => !p.isBot).map(p => p.id))
+            .filter(id => id !== myClientId);
+        fetch(baseUrl, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify({ state: st, updated_at: new Date().toISOString() }),
+            keepalive: true
+        }).catch(() => {});
+    }
+}
+window.addEventListener('pagehide', handlePageClose);
+window.addEventListener('beforeunload', handlePageClose);
+
+async function loadTikkiRooms() {
+    const listEl = document.getElementById('tikki-rooms-list');
+    if (!sbClient) {
+        listEl.innerHTML = '<div class="meta">Supabase-yhteyttä ei saatu.</div>';
+        return;
+    }
+    const { data, error } = await sbClient
+        .from('tikki_rooms')
+        .select('id, name, status, state, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(20);
+
+    if (error) {
+        setOnlineBadge('Luo tikki_rooms', 'err');
+        listEl.innerHTML = `<div class="rule-box">Virhe: <strong>${escapeHtml(error.message)}</strong><br>Varmista että olet luonut <code>tikki_rooms</code>-taulun Supabasen SQL Editorissa.</div>`;
+        return;
+    }
+    setOnlineBadge('Online • Live', 'ok');
+
+    const activeRooms = (data || []).filter(r => {
+        const st = r.state || {};
+        const humans = (st.players || []).filter(p => !p.isBot);
+        if (!humans.length) return false;
+        if (Array.isArray(st.activeHumans) && st.activeHumans.length === 0) return false;
+        return true;
+    });
+
+    if (!activeRooms.length) {
+        listEl.innerHTML = '<div class="meta">Ei vielä avoimia pöytiä. Luo ensimmäinen pöytä yllä!</div>';
+        return;
+    }
+    listEl.innerHTML = activeRooms.map(r => {
+        const st = r.state || {};
+        const count = (st.players || []).length;
+        const label = r.status === 'waiting' ? 'Odotetaan' : (r.status === 'playing' ? 'Käynnissä' : 'Päättynyt');
+        return `<div class="room-item">
+            <div>
+                <strong style="color:var(--accent-gold);">${escapeHtml(r.name)}</strong>
+                <div class="meta" style="margin:0;">${label} • ${count}/4 pelaajaa</div>
+            </div>
+            <button onclick="joinTikkiRoom('${escapeHtml(r.id)}')">${(st.players || []).some(p => p.id === myClientId) ? 'Palaa pöytään' : 'Liity'}</button>
+        </div>`;
+    }).join('');
+}
+
+async function createTikkiRoom() {
+    if (!sbClient) return;
+    const nick = getMyNick();
+    const roomName = (document.getElementById('tikki-room-name').value || '').trim() || `${nick}n pöytä`;
+    const id = 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    const initialState = {
+        phase: 'waiting',
+        hostId: myClientId,
+        activeHumans: [myClientId],
+        players: [{ id: myClientId, name: nick, isBot: false, score: 0, hand: [] }],
+        dealerDraw: null,
+        dealerIdx: 0,
+        turnIdx: 0,
+        trickNo: 1,
+        roundNo: 1,
+        currentTrick: [],
+        playedHistory: [],
+        trickHistory: [],
+        bannerText: null,
+        winnerName: null,
+        message: 'Odotetaan muita pelaajia tai lisää botteja...'
+    };
+
+    const { error } = await sbClient.from('tikki_rooms').insert({
+        id,
+        name: roomName,
+        status: 'waiting',
+        state: initialState,
+        updated_at: new Date().toISOString()
+    });
+    if (error) {
+        alert('Pöydän luonti epäonnistui: ' + error.message);
+        return;
+    }
+    openTikkiRoom(id);
+}
+
+async function joinTikkiRoom(roomId) {
+    if (!sbClient) return;
+    const nick = getMyNick();
+    const { data, error } = await sbClient.from('tikki_rooms').select('*').eq('id', roomId).single();
+    if (error || !data) {
+        alert('Pöytää ei löytynyt.');
+        return;
+    }
+    const st = data.state || {};
+    st.activeHumans = Array.isArray(st.activeHumans) ? st.activeHumans : (st.players || []).filter(p => !p.isBot).map(p => p.id);
+    if (!st.activeHumans.includes(myClientId)) st.activeHumans.push(myClientId);
+
+    const already = (st.players || []).some(p => p.id === myClientId);
+    if (!already) {
+        if ((st.players || []).length >= 4) {
+            alert('Pöytä on täynnä (max 4 pelaajaa).');
+            return;
+        }
+        if (st.phase !== 'waiting') {
+            alert('Peli on jo käynnissä tässä pöydässä.');
+            return;
+        }
+        st.players.push({ id: myClientId, name: nick, isBot: false, score: 0, hand: [] });
+    }
+    await saveRoomState(roomId, st, data.status);
+    openTikkiRoom(roomId);
+}
+
+async function openTikkiRoom(roomId) {
+    currentRoomId = roomId;
+    document.getElementById('tikki-lobby').style.display = 'none';
+    document.getElementById('tikki-table-view').style.display = 'block';
+
+    const { data } = await sbClient.from('tikki_rooms').select('*').eq('id', roomId).single();
+    if (data) {
+        currentRoomRow = data;
+        renderTikkiTable();
+        maybeRunDealerDrawStep();
+        maybeRunBotTurn();
+    }
+
+    if (roomSub) sbClient.removeChannel(roomSub);
+    roomSub = sbClient
+        .channel('tikki_room_' + roomId)
+        .on('postgres_changes', {
+            event: '*',
+            schema: 'public',
+            table: 'tikki_rooms',
+            filter: 'id=eq.' + roomId
+        }, payload => {
+            if (payload.eventType === 'DELETE') {
+                leaveTikkiRoom(true);
+                return;
+            }
+            if (payload.new) {
+                currentRoomRow = payload.new;
+                renderTikkiTable();
+                maybeRunDealerDrawStep();
+                maybeRunBotTurn();
+            }
+        })
+        .subscribe();
+}
+
+async function leaveTikkiRoom(skipDb = false) {
+    clearTimeout(dealerTimer);
+    clearTimeout(botTimer);
+    const closingRoomId = currentRoomId;
+    const closingRow = currentRoomRow;
+
+    if (roomSub && sbClient) {
+        sbClient.removeChannel(roomSub);
+        roomSub = null;
+    }
+    currentRoomId = null;
+    currentRoomRow = null;
+    document.getElementById('tikki-table-view').style.display = 'none';
+    document.getElementById('tikki-lobby').style.display = 'block';
+
+    if (!skipDb && closingRoomId && closingRow && sbClient) {
+        const st = structuredClone(closingRow.state || {});
+        const remainingHumans = countRemainingHumans(st, myClientId);
+        if (remainingHumans === 0) {
+            await deleteTikkiRoom(closingRoomId);
+        } else {
+            st.activeHumans = (Array.isArray(st.activeHumans) ? st.activeHumans : (st.players || []).filter(p => !p.isBot).map(p => p.id))
+                .filter(id => id !== myClientId);
+            await sbClient
+                .from('tikki_rooms')
+                .update({ state: st, updated_at: new Date().toISOString() })
+                .eq('id', closingRoomId);
+        }
+    }
+    loadTikkiRooms();
+}
+
+async function saveRoomState(roomId, st, statusOverride) {
+    const status = statusOverride || (st.phase === 'waiting' ? 'waiting' : (st.phase === 'game_over' ? 'finished' : 'playing'));
+    const { data, error } = await sbClient
+        .from('tikki_rooms')
+        .update({ status, state: st, updated_at: new Date().toISOString() })
+        .eq('id', roomId)
+        .select()
+        .single();
+    if (!error && data && roomId === currentRoomId) {
+        currentRoomRow = data;
+        renderTikkiTable();
+    }
+}
+
+async function addBotToRoom() {
+    if (!currentRoomRow) return;
+    const st = structuredClone(currentRoomRow.state);
+    if (st.phase !== 'waiting' || st.players.length >= 4) return;
+    const botNames = ['Botti-Aino', 'Botti-Veikko', 'Botti-Sisu', 'Botti-Lumi'];
+    const name = botNames[st.players.length % botNames.length];
+    st.players.push({ id: 'bot_' + Math.random().toString(36).slice(2, 7), name, isBot: true, score: 0, hand: [] });
+    await saveRoomState(currentRoomId, st, 'waiting');
+}
+
+// Jakajan arvonta: 2 sekunnin viiveellä kortit näkyviin, tasapeli uusitaan tasatilanteessa olevien kesken
+let dealerTimer = null;
+
+async function startTikkiGame() {
+    if (!currentRoomRow) return;
+    const st = structuredClone(currentRoomRow.state);
+    if (st.players.length < 2) {
+        alert('Tarvitaan vähintään 2 pelaajaa (voit lisätä botin).');
+        return;
+    }
+    const deck = buildDeck();
+    const cards = {};
+    st.players.forEach(p => { cards[p.id] = deck.pop(); });
+
+    st.players.forEach(p => { p.score = 0; p.hand = []; });
+    st.phase = 'drawing_dealer';
+    st.dealerDraw = {
+        contenders: st.players.map(p => p.id),
+        cards,
+        revealedOrder: [],
+        attempt: 1
+    };
+    st.roundNo = 1;
+    st.trickNo = 1;
+    st.currentTrick = [];
+    st.playedHistory = [];
+    st.trickHistory = [];
+    st.bannerText = null;
+    st.winnerName = null;
+    st.message = 'Jakajan arvonta käynnissä... kortit paljastetaan 2 sekunnin välein.';
+    await saveRoomState(currentRoomId, st, 'playing');
+    maybeRunDealerDrawStep();
+}
+
+function maybeRunDealerDrawStep() {
+    if (!currentRoomRow) return;
+    const st = currentRoomRow.state;
+    if (!st || st.phase !== 'drawing_dealer' || st.hostId !== myClientId) return;
+
+    clearTimeout(dealerTimer);
+    dealerTimer = setTimeout(async () => {
+        if (!currentRoomRow) return;
+        const fresh = structuredClone(currentRoomRow.state);
+        if (fresh.phase !== 'drawing_dealer' || !fresh.dealerDraw) return;
+        const dd = fresh.dealerDraw;
+
+        // 1) Paljasta seuraava kortti 2 s välein
+        const nextId = dd.contenders.find(id => !dd.revealedOrder.includes(id));
+        if (nextId) {
+            dd.revealedOrder.push(nextId);
+            const pObj = fresh.players.find(p => p.id === nextId);
+            const c = dd.cards[nextId];
+            fresh.message = `Arvonta: ${pObj?.name || ''} sai ${c.rank}${c.suit}`;
+            await saveRoomState(currentRoomId, fresh, 'playing');
+            maybeRunDealerDrawStep();
+            return;
+        }
+
+        // 2) Kaikki kortit paljastettu -> etsi pienin korttiarvo
+        let minVal = Infinity;
+        dd.contenders.forEach(id => {
+            const v = RANK_VAL[dd.cards[id].rank];
+            if (v < minVal) minVal = v;
+        });
+        const tied = dd.contenders.filter(id => RANK_VAL[dd.cards[id].rank] === minVal);
+
+        if (tied.length > 1) {
+            // Tasapeli: arvotaan uudet kortit vain tasatilanteessa olevien kesken
+            const deck = buildDeck();
+            const newCards = { ...dd.cards };
+            tied.forEach(id => { newCards[id] = deck.pop(); });
+            dd.contenders = tied;
+            dd.cards = newCards;
+            dd.revealedOrder = [];
+            dd.attempt = (dd.attempt || 1) + 1;
+            const names = tied.map(id => fresh.players.find(p => p.id === id)?.name).join(', ');
+            fresh.message = `Tasapeli (${names})! Arvotaan uudet kortit heidän kesken...`;
+            await saveRoomState(currentRoomId, fresh, 'playing');
+            maybeRunDealerDrawStep();
+            return;
+        }
+
+        // 3) Jakaja selvillä -> aloituslyönti on jakajasta seuraava
+        const dealerId = tied[0];
+        const dealerIdx = fresh.players.findIndex(p => p.id === dealerId);
+        fresh.dealerIdx = dealerIdx;
+        fresh.turnIdx = (dealerIdx + 1) % fresh.players.length;
+        fresh.phase = 'need_deal';
+        fresh.bannerText = `${fresh.players[dealerIdx].name} on jakaja!`;
+        fresh.message = `Jakaja: ${fresh.players[dealerIdx].name}. Aloituslyönnin tekee ${fresh.players[fresh.turnIdx].name}.`;
+        await saveRoomState(currentRoomId, fresh, 'playing');
+        maybeRunBotTurn();
+    }, 2000);
+}
+
+async function dealCardsForRound() {
+    if (!currentRoomRow) return;
+    const st = structuredClone(currentRoomRow.state);
+    if (st.phase !== 'need_deal') return;
+
+    const deck = buildDeck();
+    st.players.forEach(p => {
+        p.hand = deck.splice(0, CARDS_PER_HAND);
+        p.hand.sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || RANK_VAL[a.rank] - RANK_VAL[b.rank]);
+    });
+
+    const leadIdx = (st.dealerIdx + 1) % st.players.length;
+    st.turnIdx = leadIdx;
+    st.phase = 'playing';
+    st.trickNo = 1;
+    st.currentTrick = [];
+    st.playedHistory = [];
+    st.trickHistory = [];
+    st.bannerText = null;
+    st.message = `Jako ${st.roundNo} jaettu! Jakaja: ${st.players[st.dealerIdx].name} • Aloituslyönti: ${st.players[leadIdx].name}.`;
+    await saveRoomState(currentRoomId, st, 'playing');
+    maybeRunBotTurn();
+}
+
+function getPlayableCards(hand, currentTrick) {
+    if (!currentTrick || currentTrick.length === 0) return hand;
+    const leadSuit = currentTrick[0].card.suit;
+    const matching = hand.filter(c => c.suit === leadSuit);
+    return matching.length > 0 ? matching : hand;
+}
+
+function resolveTrickWinner(currentTrick) {
+    const leadSuit = currentTrick[0].card.suit;
+    let best = currentTrick[0];
+    for (let i = 1; i < currentTrick.length; i++) {
+        const play = currentTrick[i];
+        if (play.card.suit === leadSuit && RANK_VAL[play.card.rank] > RANK_VAL[best.card.rank]) {
+            best = play;
+        }
+    }
+    return best;
+}
+
+async function playCard(cardId) {
+    if (!currentRoomRow) return;
+    const st = structuredClone(currentRoomRow.state);
+    if (st.phase !== 'playing') return;
+    const activePlayer = st.players[st.turnIdx];
+    if (!activePlayer || activePlayer.id !== myClientId) return;
+
+    const playable = getPlayableCards(activePlayer.hand, st.currentTrick);
+    const chosen = playable.find(c => c.id === cardId);
+    if (!chosen) return;
+
+    await executePlay(st, activePlayer, chosen);
+}
+
+async function executePlay(st, activePlayer, chosen) {
+    activePlayer.hand = activePlayer.hand.filter(c => c.id !== chosen.id);
+
+    st.playedHistory = st.playedHistory || [];
+    st.playedHistory.push({
+        trickNo: st.trickNo,
+        order: st.playedHistory.length + 1,
+        playerId: activePlayer.id,
+        player: activePlayer.name,
+        card: chosen,
+        isTrickWinner: false,
+        pointsAwarded: 0
+    });
+
+    st.currentTrick = st.currentTrick || [];
+    st.currentTrick.push({
+        order: st.currentTrick.length + 1,
+        playerId: activePlayer.id,
+        player: activePlayer.name,
+        card: chosen
+    });
+
+    if (st.currentTrick.length < st.players.length) {
+        st.turnIdx = (st.turnIdx + 1) % st.players.length;
+        st.message = `Tikki ${st.trickNo}/5 • Vuorossa: ${st.players[st.turnIdx].name} (maa: ${st.currentTrick[0].card.suit})`;
+        await saveRoomState(currentRoomId, st, 'playing');
+        maybeRunBotTurn();
+        return;
+    }
+
+    // Tikki täynnä -> ratkaise voittaja
+    const winPlay = resolveTrickWinner(st.currentTrick);
+    const winIdx = st.players.findIndex(p => p.id === winPlay.playerId);
+    const winnerObj = st.players[winIdx];
+    const isFinalFifthTrick = (st.trickNo >= CARDS_PER_HAND) || activePlayer.hand.length === 0;
+    const wonWithTwo = winPlay.card.rank === '2';
+
+    // Pisteet / tikki jaetaan VASTA kun kaikki 5 korttia on lyöty (5. tikki)
+    let pts = 0;
+    if (isFinalFifthTrick) {
+        pts = wonWithTwo ? 2 : 1;
+        winnerObj.score = (winnerObj.score || 0) + pts;
+        st.bannerText = wonWithTwo ? `${winnerObj.name} sai kakkostikin!` : `${winnerObj.name} sai tikin!`;
+    } else {
+        st.bannerText = null;
+    }
+
+    if (isFinalFifthTrick) {
+        for (let i = st.playedHistory.length - 1; i >= 0; i--) {
+            if (st.playedHistory[i].trickNo !== st.trickNo) break;
+            if (st.playedHistory[i].playerId === winnerObj.id) {
+                st.playedHistory[i].isTrickWinner = true;
+                st.playedHistory[i].pointsAwarded = pts;
+                break;
+            }
+        }
+    }
+
+    st.trickHistory = st.trickHistory || [];
+    st.trickHistory.push({
+        trickNo: st.trickNo,
+        leadSuit: st.currentTrick[0].card.suit,
+        plays: st.currentTrick.slice(),
+        winner: winnerObj.name,
+        points: pts,
+        wonWithTwo,
+        isFinalFifthTrick
+    });
+
+    st.currentTrick = [];
+    st.turnIdx = winIdx;
+
+    if (winnerObj.score >= 5) {
+        st.phase = 'game_over';
+        st.winnerName = winnerObj.name;
+        st.message = `🏆 ${winnerObj.name} voitti koko pelin (${winnerObj.score} / 5 p)!`;
+        await saveRoomState(currentRoomId, st, 'finished');
+        return;
+    }
+
+    if (isFinalFifthTrick) {
+        st.roundNo = (st.roundNo || 1) + 1;
+        st.dealerIdx = (st.dealerIdx + 1) % st.players.length;
+        st.turnIdx = (st.dealerIdx + 1) % st.players.length;
+        st.phase = 'need_deal';
+        st.message = `${st.bannerText} Uusi jakaja: ${st.players[st.dealerIdx].name} • Aloituslyönti: ${st.players[st.turnIdx].name}.`;
+        await saveRoomState(currentRoomId, st, 'playing');
+        maybeRunBotTurn();
+        return;
+    }
+
+    st.trickNo += 1;
+    st.message = `Tikki ${st.trickNo - 1}/5 valmis (ei pistettä kesken jaon). ${winnerObj.name} aloittaa tikin ${st.trickNo}/5!`;
+    await saveRoomState(currentRoomId, st, 'playing');
+    maybeRunBotTurn();
+}
+
+let botTimer = null;
+function maybeRunBotTurn() {
+    if (!currentRoomRow) return;
+    const st = currentRoomRow.state;
+    if (!st || st.hostId !== myClientId) return;
+
+    clearTimeout(botTimer);
+
+    if (st.phase === 'need_deal') {
+        const dealer = st.players[st.dealerIdx];
+        if (dealer && dealer.isBot) {
+            botTimer = setTimeout(() => dealCardsForRound(), 900);
+        }
+        return;
+    }
+
+    if (st.phase !== 'playing') return;
+    const active = st.players[st.turnIdx];
+    if (!active || !active.isBot) return;
+
+    botTimer = setTimeout(async () => {
+        if (!currentRoomRow) return;
+        const fresh = structuredClone(currentRoomRow.state);
+        if (fresh.phase !== 'playing') return;
+        const p = fresh.players[fresh.turnIdx];
+        if (!p || !p.isBot || !p.hand.length) return;
+        const playable = getPlayableCards(p.hand, fresh.currentTrick);
+        const pick = playable[Math.floor(Math.random() * playable.length)];
+        await executePlay(fresh, p, pick);
+    }, 650);
+}
+
+function renderTikkiTable() {
+    if (!currentRoomRow) return;
+    const st = currentRoomRow.state || {};
+    document.getElementById('room-title').textContent = `🃏 ${currentRoomRow.name}`;
+    document.getElementById('game-status-line').textContent = st.message || '';
+
+    const isHost = st.hostId === myClientId;
+    document.getElementById('btn-add-bot').style.display = (isHost && st.phase === 'waiting' && (st.players || []).length < 4) ? 'inline-block' : 'none';
+    document.getElementById('btn-start-game').style.display = (isHost && st.phase === 'waiting') ? 'inline-block' : 'none';
+
+    const paBox = document.getElementById('play-again-box');
+    if (st.phase === 'game_over') {
+        paBox.classList.add('active');
+        document.getElementById('play-again-title').textContent = `🏆 ${st.winnerName || 'Voittaja'} voitti pelin!`;
+    } else {
+        paBox.classList.remove('active');
+    }
+
+    const players = st.players || [];
+    const history = st.playedHistory || [];
+    const me = players.find(p => p.id === myClientId);
+    const isMyTurn = st.phase === 'playing' && players[st.turnIdx]?.id === myClientId;
+    const dd = st.dealerDraw;
+
+    document.getElementById('tikki-seats').innerHTML = players.map((p, idx) => {
+        const turnCls = (st.phase === 'playing' && idx === st.turnIdx) ? 'turn' : '';
+        const isDealer = idx === (st.dealerIdx ?? 0) && st.phase !== 'drawing_dealer';
+        const myCards = history.filter(h => h.playerId === p.id);
+
+        let drawBadge = '';
+        if (st.phase === 'drawing_dealer' && dd && dd.revealedOrder?.includes(p.id) && dd.cards?.[p.id]) {
+            const dc = dd.cards[p.id];
+            drawBadge = `<div class="draw-card-box ${isRedSuit(dc.suit) ? 'red' : ''}">Arvontakortti: ${escapeHtml(dc.rank + dc.suit)}</div>`;
+        }
+
+        const strip = myCards.map(h => {
+            const red = isRedSuit(h.card.suit) ? 'red' : '';
+            const win = h.isTrickWinner ? 'win' : '';
+            const tag = h.isTrickWinner && h.pointsAwarded ? `★+${h.pointsAwarded}` : `#${h.order}`;
+            return `<span class="played-mini-card ${red} ${win}" title="Tikki ${h.trickNo}, lyönti #${h.order}">
+                <small>${tag}</small>
+                <span>${escapeHtml(h.card.rank + h.card.suit)}</span>
+            </span>`;
+        }).join('');
+
+        return `<div class="tikki-seat ${turnCls}">
+            <div class="tikki-seat-hdr">
+                <span>${escapeHtml(p.name)}${p.isBot ? ' 🤖' : ''} ${isDealer ? '<span class="dealer-tag">JAKAA</span>' : ''}</span>
+                <span>${p.score || 0} / 5 p</span>
+            </div>
+            <div class="meta" style="margin:0;">Kädessä: ${(p.hand || []).length} korttia</div>
+            ${drawBadge}
+            <div class="played-strip">${strip || '<span class="meta" style="margin:0;">Ei vielä lyöntejä</span>'}</div>
+        </div>`;
+    }).join('');
+
+    const bannerEl = document.getElementById('trick-banner');
+    if (st.bannerText) {
+        bannerEl.style.display = 'inline-block';
+        bannerEl.textContent = st.bannerText;
+    } else {
+        bannerEl.style.display = 'none';
+    }
+
+    const cur = st.currentTrick || [];
+    document.getElementById('center-label').textContent = cur.length
+        ? `Tikki ${st.trickNo}/5 • Maa: ${cur[0].card.suit}`
+        : (st.phase === 'drawing_dealer'
+            ? `Jakajan arvonta (yritys ${dd?.attempt || 1})`
+            : (st.phase === 'need_deal' ? `Jako ${st.roundNo} — odottaa jakoa` : `Tikki ${st.trickNo || 1}/5`));
+
+    document.getElementById('center-cards').innerHTML = cur.length
+        ? cur.map((p, i) => `<div class="playing-card ${isRedSuit(p.card.suit) ? 'red' : ''}">
+            <div class="card-who">#${i + 1} ${escapeHtml(p.player)}</div>
+            <div>${escapeHtml(p.card.rank + p.card.suit)}</div>
+            <div style="font-size:0.62rem;">&nbsp;</div>
+        </div>`).join('')
+        : '<span class="meta" style="color:#e2e8f0; margin:0;">Odottaa ensimmäistä lyöntiä...</span>';
+
+    const actionsEl = document.getElementById('center-actions');
+    const dealer = players[st.dealerIdx];
+    const canDeal = st.phase === 'need_deal' && dealer && (dealer.id === myClientId || (dealer.isBot && isHost));
+    actionsEl.innerHTML = canDeal
+        ? `<button class="win" onclick="dealCardsForRound()">🃏 Jaa kortit</button>`
+        : '';
+
+    const handEl = document.getElementById('my-hand');
+    if (me && Array.isArray(me.hand) && me.hand.length) {
+        const playableIds = new Set(isMyTurn ? getPlayableCards(me.hand, cur).map(c => c.id) : []);
+        handEl.innerHTML = me.hand.map(c => {
+            const can = isMyTurn && playableIds.has(c.id);
+            const cls = `${isRedSuit(c.suit) ? 'red' : ''} ${can ? 'playable' : 'disabled'}`;
+            return `<div class="playing-card ${cls}" ${can ? `onclick="playCard('${escapeHtml(c.id)}')"` : ''}>
+                <div style="font-size:0.75rem; align-self:flex-start;">${escapeHtml(c.rank)}</div>
+                <div>${escapeHtml(c.suit)}</div>
+                <div style="font-size:0.75rem; align-self:flex-end;">${escapeHtml(c.rank)}</div>
+            </div>`;
+        }).join('');
+    } else {
+        handEl.innerHTML = '<span class="meta" style="color:#e2e8f0; margin:0;">Ei kortteja kädessä.</span>';
+    }
+
+    renderPlayedOrderPanel(st);
+}
+
+function renderPlayedOrderPanel(st) {
+    const players = st.players || [];
+    const history = st.playedHistory || [];
+    const tricks = st.trickHistory || [];
+
+    const colsEl = document.getElementById('player-played-columns');
+    colsEl.innerHTML = players.map(pl => {
+        const cards = history.filter(h => h.playerId === pl.id);
+        const pills = cards.length
+            ? cards.map(h => {
+                const red = isRedSuit(h.card.suit) ? 'red' : '';
+                const win = h.isTrickWinner ? 'win' : '';
+                const tag = h.isTrickWinner && h.pointsAwarded ? `★+${h.pointsAwarded}` : `#${h.order}`;
+                return `<span class="played-mini-card ${red} ${win}" title="Tikki ${h.trickNo}, lyönti #${h.order}">
+                    <small>${tag}</small>
+                    <span>${escapeHtml(h.card.rank + h.card.suit)}</span>
+                </span>`;
+            }).join('')
+            : '<span class="meta" style="margin:0;">Ei vielä lyötyjä kortteja</span>';
+        return `<div class="game-item">
+            <div class="game-item-hdr">
+                <span>${escapeHtml(pl.name)} (${pl.score || 0} / 5 p)</span>
+                <span>${cards.length} korttia</span>
+            </div>
+            <div class="played-strip">${pills}</div>
+        </div>`;
+    }).join('');
+
+    const logEl = document.getElementById('trick-history-log');
+    const cur = st.currentTrick || [];
+    const currentHtml = cur.length
+        ? `<div class="trick-row" style="border-color:var(--accent-gold);">
+            <div class="trick-row-hdr"><span>Tikki ${st.trickNo}/5 (kesken)</span><span>Maa: ${escapeHtml(cur[0].card.suit)}</span></div>
+            <div class="played-strip">${cur.map((p, i) => `<span class="played-mini-card ${isRedSuit(p.card.suit) ? 'red' : ''}"><small>#${i + 1} ${escapeHtml(p.player)}</small><span>${escapeHtml(p.card.rank + p.card.suit)}</span></span>`).join('')}</div>
+        </div>`
+        : '';
+
+    const pastHtml = tricks.slice().reverse().map(t => {
+        const resLabel = t.isFinalFifthTrick
+            ? (t.wonWithTwo ? `${escapeHtml(t.winner)} sai kakkostikin! (+2 p)` : `${escapeHtml(t.winner)} sai tikin! (+1 p)`)
+            : `Ei pistettä (kesken jaon)`;
+        return `<div class="trick-row">
+            <div class="trick-row-hdr">
+                <span>Tikki ${t.trickNo}/5 • ${resLabel}</span>
+                <span>Maa: ${escapeHtml(t.leadSuit || '-')}</span>
+            </div>
+            <div class="played-strip">${(t.plays || []).map(p => `<span class="played-mini-card ${isRedSuit(p.card.suit) ? 'red' : ''} ${t.isFinalFifthTrick && p.player === t.winner ? 'win' : ''}"><small>#${p.order} ${escapeHtml(p.player)}</small><span>${escapeHtml(p.card.rank + p.card.suit)}</span></span>`).join('')}</div>
+        </div>`;
+    }).join('');
+
+    logEl.innerHTML = (currentHtml + pastHtml) || '<div class="meta">Tikkejä ei ole vielä pelattu.</div>';
+}
 </script>
 </body>
 </html>
